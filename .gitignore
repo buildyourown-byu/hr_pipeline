@@ -2,8 +2,10 @@ mlb/
 __pycache__/
 .pytest_cache/
 cache/
-logs/
-data/propfinder/
+logs/*
+!logs/.gitkeep
+data/propfinder/*
+!data/propfinder/.gitkeep
 .env
 
 # personal notes — never commit
