@@ -45,6 +45,26 @@ def park_for_matchup(matchup: str) -> str:
 
 
 def main(paths: list[str]) -> None:
+    import time as _time
+    t0 = _time.time()
+    success = False
+    stats = {"candidates": 0, "projections": 0, "bets": 0, "skips": {}}
+    try:
+        _main(paths, stats)
+        success = True
+    finally:
+        try:
+            from metrics import record_run, record_budget, push
+            from llm_router import get_budget
+            record_run(stats["candidates"], stats["projections"], stats["bets"],
+                       stats["skips"], _time.time() - t0, success)
+            record_budget(get_budget().snapshot())
+            push()                       # best-effort; no gateway configured = no-op
+        except Exception as e:           # metrics must never mask the real outcome
+            print(f"[metrics] skipped: {e}")
+
+
+def _main(paths: list[str], stats: dict) -> None:
     if not paths:
         folder = os.path.join("data", "propfinder", datetime.now().strftime("%Y-%m-%d"))
         paths = sorted(glob.glob(os.path.join(folder, "*.csv")))
@@ -66,6 +86,10 @@ def main(paths: list[str]) -> None:
         print(f"{parsed['matchup']}: {len(cands)} candidates, {len(skips)} skipped "
               f"({sp}, throws {hand_cache[sp]})")
 
+    stats["candidates"] = len(all_candidates)
+    for s in all_skips:
+        key = "no_odds" if "no odds" in s else "no_tier" if "no tier" in s else "other"
+        stats["skips"][key] = stats["skips"].get(key, 0) + 1
     if all_skips:
         print("\nSkipped:")
         for s in all_skips:
@@ -100,6 +124,8 @@ def main(paths: list[str]) -> None:
             proj["recommendation"] = ev["bet_recommendation"]
             proj["market_fair_prob"] = round(market_fair_prob(proj["market_odds"]), 4)
     result["projections"].sort(key=lambda r: r["p_home_run_final"], reverse=True)
+    stats["projections"] = len(result["projections"])
+    stats["bets"] = sum(1 for p in result["projections"] if p["recommendation"] == "BET")
 
     print(f"\n{'Hitter':<24} {'Tier':<11} {'PA':>4} {'HR%':>6} {'Fair%':>6} {'Odds':>7} {'Edge':>6}  Rec")
     print("-" * 80)
@@ -109,6 +135,20 @@ def main(paths: list[str]) -> None:
         print(f"{r['hitter']:<24} {r['dtp_tier']:<11} {r['expected_pa']:>4.1f} "
               f"{r['p_home_run_final']*100:5.1f}% {fair_s} {r['market_odds']:>+7d} "
               f"{r['edge_pct_points']:>+5.1f}  {r['recommendation']}")
+
+    from schemas import RunReport, Projection
+    RunReport(                                   # output-boundary check
+        date=datetime.now().strftime("%Y-%m-%d"),
+        candidates=len(all_candidates),
+        projections=[Projection(hitter=p["hitter"], dtp_tier=p["dtp_tier"],
+                                p_home_run_final=p["p_home_run_final"],
+                                market_odds=p["market_odds"],
+                                edge_pct_points=p["edge_pct_points"],
+                                recommendation=p["recommendation"])
+                     for p in result["projections"]],
+        skipped=all_skips,
+        bets=sum(1 for p in result["projections"] if p["recommendation"] == "BET"),
+    )
 
     logdir = "logs"
     os.makedirs(logdir, exist_ok=True)

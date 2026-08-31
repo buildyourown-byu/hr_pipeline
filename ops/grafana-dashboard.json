@@ -1,0 +1,209 @@
+{
+ "title": "HR Pipeline",
+ "uid": "hr-pipeline",
+ "schemaVersion": 39,
+ "refresh": "1m",
+ "panels": [
+  {
+   "id": 1,
+   "title": "Last run OK",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "expr": "pipeline_last_run_success",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": 2,
+   "title": "Run duration (s)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 18,
+    "h": 4
+   },
+   "targets": [
+    {
+     "expr": "pipeline_run_duration_seconds",
+     "legendFormat": ""
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Funnel: candidates / projections / bets",
+   "type": "bargauge",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "pipeline_candidates",
+     "legendFormat": "candidates"
+    },
+    {
+     "expr": "pipeline_projections",
+     "legendFormat": "projections"
+    },
+    {
+     "expr": "pipeline_bets",
+     "legendFormat": "bets"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Skips by reason",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "pipeline_skips",
+     "legendFormat": "{{reason}}"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "LLM tokens / day by model",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "increase(llm_tokens_total[1d])",
+     "legendFormat": "{{model}} {{direction}}"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "LLM cost (cumulative USD)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 10,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "llm_cost_usd_total",
+     "legendFormat": "{{model}}"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "LLM latency p95 (s)",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "histogram_quantile(0.95, sum(rate(llm_latency_seconds_bucket[1d])) by (le, model))",
+     "legendFormat": "{{model}}"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Daily budget utilization",
+   "type": "gauge",
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 6,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "llm_daily_budget_utilization",
+     "legendFormat": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "max": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.6
+       },
+       {
+        "color": "red",
+        "value": 0.8
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": 9,
+   "title": "Budget rejections today",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 16,
+    "w": 6,
+    "h": 6
+   },
+   "targets": [
+    {
+     "expr": "llm_calls_rejected_budget_total",
+     "legendFormat": ""
+    }
+   ]
+  }
+ ]
+}
