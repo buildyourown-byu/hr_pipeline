@@ -48,7 +48,8 @@ def main(paths: list[str]) -> None:
     import time as _time
     t0 = _time.time()
     success = False
-    stats = {"candidates": 0, "projections": 0, "bets": 0, "skips": {}}
+    stats = {"candidates": 0, "projections": 0, "bets": 0, "skips": {},
+             "projection_rows": [], "n_games": 0}
     try:
         _main(paths, stats)
         success = True
@@ -62,6 +63,14 @@ def main(paths: list[str]) -> None:
             push()                       # best-effort; no gateway configured = no-op
         except Exception as e:           # metrics must never mask the real outcome
             print(f"[metrics] skipped: {e}")
+        try:
+            from notify import build_message, send
+            msg = build_message(datetime.now().strftime("%Y-%m-%d"), stats["projection_rows"],
+                                stats["skips"], _time.time() - t0, success, stats["n_games"])
+            if send(msg):
+                print("[notify] Discord ping sent")
+        except Exception as e:
+            print(f"[notify] skipped: {e}")
 
 
 def _main(paths: list[str], stats: dict) -> None:
@@ -87,6 +96,7 @@ def _main(paths: list[str], stats: dict) -> None:
               f"({sp}, throws {hand_cache[sp]})")
 
     stats["candidates"] = len(all_candidates)
+    stats["n_games"] = len(paths)
     for s in all_skips:
         key = "no_odds" if "no odds" in s else "no_tier" if "no tier" in s else "other"
         stats["skips"][key] = stats["skips"].get(key, 0) + 1
@@ -125,6 +135,7 @@ def _main(paths: list[str], stats: dict) -> None:
             proj["market_fair_prob"] = round(market_fair_prob(proj["market_odds"]), 4)
     result["projections"].sort(key=lambda r: r["p_home_run_final"], reverse=True)
     stats["projections"] = len(result["projections"])
+    stats["projection_rows"] = result["projections"]
     stats["bets"] = sum(1 for p in result["projections"] if p["recommendation"] == "BET")
 
     print(f"\n{'Hitter':<24} {'Tier':<11} {'PA':>4} {'HR%':>6} {'Fair%':>6} {'Odds':>7} {'Edge':>6}  Rec")

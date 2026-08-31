@@ -10,3 +10,4 @@ data/propfinder/*
 
 # personal notes — never commit
 docs/*.md
+.DS_Store
