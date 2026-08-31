@@ -1,7 +1,10 @@
+"""Pydantic boundary schemas. Bounds encode domain knowledge: an implausible
+value is a raised error at the boundary, not a silent downstream bug."""
 from pydantic import BaseModel, Field, field_validator
 from typing import Literal, Optional
 
 Tier = Literal["INSANE", "ELITE", "FLY BALL", "LINE DRIVE"]
+
 
 class Candidate(BaseModel):
     name: str = Field(min_length=2)
@@ -23,6 +26,7 @@ class Candidate(BaseModel):
             raise ValueError(f"implausible odds {v}")
         return v
 
+
 class Projection(BaseModel):
     hitter: str
     dtp_tier: Tier
@@ -30,6 +34,7 @@ class Projection(BaseModel):
     market_odds: int
     edge_pct_points: float = Field(ge=-50, le=50)
     recommendation: Literal["BET", "PASS"]
+
 
 class RunReport(BaseModel):
     date: str
@@ -45,10 +50,3 @@ class RunReport(BaseModel):
         if v != n:
             raise ValueError(f"bets field {v} != actual BET count {n}")
         return v
-
-class PipelineState(BaseModel):        # optional: LangGraph accepts Pydantic state
-    candidates: list[Candidate] = []
-    projections: list[Projection] = []
-    logs: list[str] = []
-    class Config:
-        validate_assignment = True     # every node write validated
