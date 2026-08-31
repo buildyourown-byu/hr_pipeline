@@ -1,0 +1,28 @@
+groups:
+  - name: hr_pipeline
+    rules:
+      - alert: PipelineRunFailed
+        expr: pipeline_last_run_success == 0
+        for: 1m
+        labels: { severity: page }
+        annotations: { summary: "Daily run failed — check logs/cron.log" }
+      - alert: PipelineRunMissing
+        expr: time() - push_time_seconds{job="hr_pipeline"} > 90000
+        labels: { severity: page }
+        annotations: { summary: "No run pushed in >25h — cron silently dead?" }
+      - alert: LLMCostAnomaly
+        expr: increase(llm_cost_usd_total[1d]) > 3 * avg_over_time(increase(llm_cost_usd_total[1d])[7d:1d])
+        labels: { severity: warn }
+        annotations: { summary: "LLM spend 3x the 7-day daily average" }
+      - alert: BetRateAnomaly
+        expr: pipeline_bets > 5
+        labels: { severity: warn }
+        annotations: { summary: "6+ BETs in one run — suspect miscalibration, not a hot slate" }
+      - alert: BudgetWarning
+        expr: llm_daily_budget_utilization > 0.8
+        labels: { severity: warn }
+        annotations: { summary: "Daily LLM budget >80% used" }
+      - alert: BudgetExhausted
+        expr: llm_calls_rejected_budget_total > 0
+        labels: { severity: warn }
+        annotations: { summary: "Budget cap hit — output is LLM-free today; find what ate it" }
