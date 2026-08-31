@@ -1,0 +1,7 @@
+mlb/
+__pycache__/
+.pytest_cache/
+cache/
+logs/
+data/propfinder/
+.env
