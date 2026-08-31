@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 780" font-family="-apple-system, Segoe UI, Roboto, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .node { fill: #fff; stroke: #334155; stroke-width: 1.5; rx: 8; }
+      .ext  { fill: #fef3c7; stroke: #b45309; }
+      .llm  { fill: #ede9fe; stroke: #6d28d9; }
+      .math { fill: #cffafe; stroke: #0891b2; }
+      .decision { fill: #fee2e2; stroke: #b91c1c; }
+      .terminal { fill: #dcfce7; stroke: #166534; }
+      .label { font-size: 13px; fill: #0f172a; }
+      .sub   { font-size: 11px; fill: #475569; }
+      .title { font-size: 20px; font-weight: 600; fill: #0f172a; }
+      .subtitle { font-size: 13px; fill: #475569; }
+      .edge  { stroke: #334155; stroke-width: 1.5; fill: none; }
+      .cond  { stroke-dasharray: 5 3; }
+      .edgelabel { font-size: 11px; fill: #b91c1c; font-weight: 600; }
+      .formula { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; fill: #0891b2; }
+    </style>
+  </defs>
+
+  <text x="30" y="35" class="title">Strikeout Prop Pipeline — LangGraph Architecture</text>
+  <text x="30" y="55" class="subtitle">Poisson-based O/U + alt-line pricing for MLB starter Ks</text>
+
+  <!-- Row 1: external sources -->
+  <rect x="40"  y="90" width="180" height="60" class="node ext"/>
+  <text x="130" y="115" text-anchor="middle" class="label">MLB Stats API</text>
+  <text x="130" y="135" text-anchor="middle" class="sub">schedule + probables</text>
+
+  <rect x="240" y="90" width="180" height="60" class="node ext"/>
+  <text x="330" y="115" text-anchor="middle" class="label">Baseball Savant</text>
+  <text x="330" y="135" text-anchor="middle" class="sub">K%, SwStr%, splits</text>
+
+  <rect x="440" y="90" width="180" height="60" class="node ext"/>
+  <text x="530" y="115" text-anchor="middle" class="label">Team K% table</text>
+  <text x="530" y="135" text-anchor="middle" class="sub">lineup context</text>
+
+  <rect x="640" y="90" width="180" height="60" class="node ext"/>
+  <text x="730" y="115" text-anchor="middle" class="label">Umpire assignments</text>
+  <text x="730" y="135" text-anchor="middle" class="sub">CSAA / zone tightness</text>
+
+  <rect x="840" y="90" width="270" height="60" class="node ext"/>
+  <text x="975" y="115" text-anchor="middle" class="label">Odds API (O/U + alt lines)</text>
+  <text x="975" y="135" text-anchor="middle" class="sub">6.5, 7.5, 8.5 + 9+, 10+, 11+</text>
+
+  <!-- Cache -->
+  <rect x="240" y="175" width="180" height="45" class="node" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="330" y="202" text-anchor="middle" class="label">Disk Cache (7-day TTL)</text>
+
+  <!-- Row 2: pipeline nodes -->
+  <rect x="40"  y="260" width="180" height="60" class="node"/>
+  <text x="130" y="285" text-anchor="middle" class="label">fetch_slate</text>
+  <text x="130" y="305" text-anchor="middle" class="sub">games + probables</text>
+
+  <rect x="240" y="260" width="180" height="60" class="node"/>
+  <text x="330" y="285" text-anchor="middle" class="label">fetch_k_stats</text>
+  <text x="330" y="305" text-anchor="middle" class="sub">pitcher + lineup rates</text>
+
+  <rect x="440" y="260" width="180" height="60" class="node"/>
+  <text x="530" y="285" text-anchor="middle" class="label">fetch_umpires</text>
+  <text x="530" y="305" text-anchor="middle" class="sub">home-plate ump delta</text>
+
+  <!-- Projection engine (math box) -->
+  <rect x="640" y="240" width="240" height="130" class="node math"/>
+  <text x="760" y="264" text-anchor="middle" class="label">project_ks</text>
+  <text x="760" y="285" text-anchor="middle" class="sub">1. log5-combine K rates</text>
+  <text x="760" y="302" text-anchor="middle" class="formula">λ_rate = f(K_p, K_lu, L)</text>
+  <text x="760" y="320" text-anchor="middle" class="sub">2. Estimate BF (stamina)</text>
+  <text x="760" y="338" text-anchor="middle" class="sub">3. Apply umpire delta</text>
+  <text x="760" y="356" text-anchor="middle" class="formula">λ = λ_rate × BF</text>
+
+  <!-- Conditional router -->
+  <polygon points="760,430 870,485 760,540 650,485" class="node decision"/>
+  <text x="760" y="480" text-anchor="middle" class="label">should_fetch_market?</text>
+  <text x="760" y="498" text-anchor="middle" class="sub">any λ ≥ 5.5?</text>
+
+  <!-- Skip vs. fetch branches -->
+  <rect x="380" y="580" width="180" height="60" class="node"/>
+  <text x="470" y="605" text-anchor="middle" class="label">skip_market</text>
+  <text x="470" y="625" text-anchor="middle" class="sub">short-circuit</text>
+
+  <rect x="920" y="440" width="180" height="60" class="node"/>
+  <text x="1010" y="465" text-anchor="middle" class="label">fetch_k_props</text>
+  <text x="1010" y="485" text-anchor="middle" class="sub">O/U + alt lines</text>
+
+  <!-- Poisson pricing (math box) -->
+  <rect x="920" y="530" width="180" height="90" class="node math"/>
+  <text x="1010" y="555" text-anchor="middle" class="label">find_k_edges</text>
+  <text x="1010" y="575" text-anchor="middle" class="formula">P(K ≥ n | λ)</text>
+  <text x="1010" y="592" text-anchor="middle" class="sub">Poisson tail vs. market</text>
+  <text x="1010" y="609" text-anchor="middle" class="sub">edge (pp) per line</text>
+
+  <!-- Summarize (Claude) -->
+  <rect x="640" y="660" width="240" height="70" class="node llm"/>
+  <text x="760" y="685" text-anchor="middle" class="label">summarize</text>
+  <text x="760" y="705" text-anchor="middle" class="sub">Claude Sonnet 4.6</text>
+  <text x="760" y="722" text-anchor="middle" class="sub">picks + rationale</text>
+
+  <!-- END -->
+  <rect x="920" y="670" width="140" height="50" class="node terminal"/>
+  <text x="990" y="700" text-anchor="middle" class="label">END → Report</text>
+
+  <!-- Data source arrows -->
+  <line x1="130" y1="150" x2="130" y2="260" class="edge" marker-end="url(#arrow)"/>
+  <line x1="330" y1="150" x2="330" y2="175" class="edge" marker-end="url(#arrow)"/>
+  <line x1="330" y1="220" x2="330" y2="260" class="edge" marker-end="url(#arrow)"/>
+  <line x1="530" y1="150" x2="530" y2="260" class="edge" marker-end="url(#arrow)"/>
+  <line x1="730" y1="150" x2="620" y2="260" class="edge" marker-end="url(#arrow)"/>
+  <line x1="975" y1="150" x2="1010" y2="440" class="edge" marker-end="url(#arrow)"/>
+
+  <!-- Node -> node -->
+  <line x1="220" y1="290" x2="240" y2="290" class="edge" marker-end="url(#arrow)"/>
+  <line x1="420" y1="290" x2="440" y2="290" class="edge" marker-end="url(#arrow)"/>
+  <line x1="620" y1="290" x2="640" y2="290" class="edge" marker-end="url(#arrow)"/>
+  <line x1="760" y1="370" x2="760" y2="430" class="edge" marker-end="url(#arrow)"/>
+
+  <!-- Conditional branches -->
+  <path d="M 870 485 L 920 470" class="edge cond" marker-end="url(#arrow)"/>
+  <text x="890" y="470" class="edgelabel">yes</text>
+
+  <path d="M 650 510 L 470 580" class="edge cond" marker-end="url(#arrow)"/>
+  <text x="540" y="550" class="edgelabel">no</text>
+
+  <!-- Convergence -->
+  <line x1="1010" y1="500" x2="1010" y2="530" class="edge" marker-end="url(#arrow)"/>
+  <path d="M 1010 620 L 880 685" class="edge" marker-end="url(#arrow)"/>
+  <path d="M 470 640 L 640 690" class="edge" marker-end="url(#arrow)"/>
+
+  <!-- To END -->
+  <line x1="880" y1="695" x2="920" y2="695" class="edge" marker-end="url(#arrow)"/>
+
+  <!-- Legend -->
+  <rect x="40" y="670" width="14" height="14" class="node ext"/>
+  <text x="62" y="682" class="sub">External data</text>
+  <rect x="40" y="692" width="14" height="14" class="node llm"/>
+  <text x="62" y="704" class="sub">LLM node</text>
+  <rect x="40" y="714" width="14" height="14" class="node math"/>
+  <text x="62" y="726" class="sub">Math / model</text>
+  <rect x="180" y="670" width="14" height="14" class="node decision"/>
+  <text x="202" y="682" class="sub">Conditional router</text>
+  <rect x="180" y="692" width="14" height="14" class="node terminal"/>
+  <text x="202" y="704" class="sub">Terminal</text>
+  <rect x="180" y="714" width="14" height="14" class="node" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="202" y="726" class="sub">Persistent cache</text>
+</svg>

@@ -5,3 +5,6 @@ cache/
 logs/
 data/propfinder/
 .env
+
+# personal notes — never commit
+docs/*.md
