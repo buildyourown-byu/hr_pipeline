@@ -37,6 +37,9 @@ import urllib.request
 from pathlib import Path
 from typing import Optional
 
+from schemas import Candidate
+from tracing import traceable
+
 
 # ------------------------------------------------------------------
 # Value parsing
@@ -90,6 +93,7 @@ def _split_name_hand(raw: str) -> tuple[str, str, Optional[int]]:
 # File parsing
 # ------------------------------------------------------------------
 
+@traceable(name="propfinder_parse")
 def parse_file(path: str | Path) -> dict:
     rows = list(csv.reader(open(path, newline="", encoding="utf-8-sig")))
 
@@ -271,7 +275,7 @@ def build_candidates(parsed: dict, pitcher_throws: str,
         pa = _num(b.get("PA", "")) or 0
         hr = _num(b.get("HR", "")) or 0
         l5 = _num(b.get("L5 PA/G", ""))
-        candidates.append({
+        cand = {
             "name": name,
             "dtp_tier": tier,
             "bats": b["_bats"],
@@ -287,5 +291,7 @@ def build_candidates(parsed: dict, pitcher_throws: str,
             "park": park,
             "team": parsed["opposing_team"],
             "market_odds": odds,
-        })
+        }
+        Candidate.model_validate(cand)      # boundary check; raises on implausible values
+        candidates.append(cand)
     return candidates, skipped

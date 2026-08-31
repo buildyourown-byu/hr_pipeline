@@ -19,22 +19,26 @@ edge. Produce a concise briefing:
 Be direct. No hedging. No disclaimers. Under 250 words."""
 
 
-def summarize_with_claude(edges: list[dict]) -> str:
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
-    if not api_key:
+def summarize_with_claude(edges: list[dict], llm_call=None) -> str:
+    """Narrate an already-computed report. The LLM never produces a number here;
+    it only summarizes. Routed through llm_router (Haiku, temp 0, budget-gated).
+    Any failure — no key, budget exhausted, API error — degrades to the
+    deterministic fallback, loudly labeled."""
+    if not os.environ.get("ANTHROPIC_API_KEY") and llm_call is None:
         return _fallback_summary(edges)
     try:
-        from anthropic import Anthropic
-        client = Anthropic(api_key=api_key)
-        msg = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=1024,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": json.dumps(edges, default=str)}],
-        )
-        return "".join(b.text for b in msg.content if hasattr(b, "text"))
-    except Exception as e:
-        return _fallback_summary(edges) + f"\n\n(Claude call failed: {e})"
+        from llm_router import call as _router_call, BudgetExceeded
+        _call = llm_call or _router_call
+        r = _call("summarize", SYSTEM_PROMPT, json.dumps(edges, default=str))
+        try:
+            from metrics import record_llm
+            record_llm(r)
+        except Exception:
+            pass
+        return r["text"]
+    except Exception as e:                    # includes BudgetExceeded
+        tag = "budget cap reached" if "Budget" in type(e).__name__ else f"Claude call failed: {e}"
+        return _fallback_summary(edges) + f"\n\n({tag} — deterministic summary used)"
 
 
 def _fallback_summary(edges: list[dict]) -> str:
