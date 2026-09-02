@@ -24,23 +24,50 @@ CACHE.mkdir(parents=True, exist_ok=True)
 
 # Stadium coordinates + CF bearing (degrees from home plate, 0=N, 90=E, 180=S, 270=W)
 STADIUM_META = {
-    "Citizens Bank Park":       {"lat": 39.9061, "lon": -75.1665, "cf_bearing":  20, "roof": False},
-    "Citi Field":               {"lat": 40.7571, "lon": -73.8458, "cf_bearing":  25, "roof": False},
-    "Yankee Stadium":           {"lat": 40.8296, "lon": -73.9262, "cf_bearing":  20, "roof": False},
-    "Fenway Park":              {"lat": 42.3467, "lon": -71.0972, "cf_bearing":  45, "roof": False},
-    "Coors Field":              {"lat": 39.7559, "lon": -104.9942,"cf_bearing":   0, "roof": False},
-    "Oracle Park":              {"lat": 37.7786, "lon": -122.3893,"cf_bearing":  95, "roof": False},
-    "Dodger Stadium":           {"lat": 34.0739, "lon": -118.2400,"cf_bearing":  25, "roof": False},
-    "Great American Ball Park": {"lat": 39.0975, "lon":  -84.5074,"cf_bearing":   5, "roof": False},
-    "Wrigley Field":            {"lat": 41.9484, "lon":  -87.6553,"cf_bearing":  35, "roof": False},
-    "Minute Maid Park":         {"lat": 29.7570, "lon":  -95.3555,"cf_bearing":   0, "roof": True},
-    "Camden Yards":             {"lat": 39.2839, "lon":  -76.6216,"cf_bearing":  30, "roof": False},
-    "Oriole Park at Camden Yards": {"lat": 39.2839, "lon": -76.6216,"cf_bearing":  30, "roof": False},
-    "PNC Park":                 {"lat": 40.4469, "lon":  -80.0057,"cf_bearing":  60, "roof": False},
-    "Truist Park":              {"lat": 33.8908, "lon":  -84.4678,"cf_bearing":  25, "roof": False},
-    "Tropicana Field":          {"lat": 27.7683, "lon":  -82.6534,"cf_bearing":  60, "roof": True},
-    "T-Mobile Park":             {"lat": 47.5914, "lon": -122.3325,"cf_bearing":  10, "roof": True},
+    # lat/lon of home plate area; cf_bearing = compass direction plate -> center field.
+    # roof=True: dome or retractable (treated as neutral; retractables ARE often open,
+    # but we can't know from the API, so neutral is the honest default).
+    "Chase Field":              {"lat": 33.4455, "lon": -112.0667, "cf_bearing":  20, "roof": True},
+    "Sutter Health Park":       {"lat": 38.5802, "lon": -121.5136, "cf_bearing":  50, "roof": False},
+    "Truist Park":              {"lat": 33.8908, "lon":  -84.4678, "cf_bearing":  30, "roof": False},
+    "Camden Yards":             {"lat": 39.2839, "lon":  -76.6217, "cf_bearing":  30, "roof": False},
+    "Fenway Park":              {"lat": 42.3467, "lon":  -71.0972, "cf_bearing":  45, "roof": False},
+    "Wrigley Field":            {"lat": 41.9484, "lon":  -87.6553, "cf_bearing":  35, "roof": False},
+    "Rate Field":               {"lat": 41.8299, "lon":  -87.6338, "cf_bearing":  35, "roof": False},
+    "Great American Ball Park": {"lat": 39.0974, "lon":  -84.5082, "cf_bearing": 120, "roof": False},
+    "Progressive Field":        {"lat": 41.4962, "lon":  -81.6852, "cf_bearing":  20, "roof": False},
+    "Coors Field":              {"lat": 39.7559, "lon": -104.9942, "cf_bearing":   5, "roof": False},
+    "Comerica Park":            {"lat": 42.3390, "lon":  -83.0485, "cf_bearing": 150, "roof": False},
+    "Daikin Park":              {"lat": 29.7573, "lon":  -95.3555, "cf_bearing":  30, "roof": True},
+    "Kauffman Stadium":         {"lat": 39.0517, "lon":  -94.4803, "cf_bearing":  50, "roof": False},
+    "Angel Stadium":            {"lat": 33.8003, "lon": -117.8827, "cf_bearing":  45, "roof": False},
+    "Dodger Stadium":           {"lat": 34.0739, "lon": -118.2400, "cf_bearing":  25, "roof": False},
+    "loanDepot park":           {"lat": 25.7781, "lon":  -80.2197, "cf_bearing":  45, "roof": True},
+    "American Family Field":    {"lat": 43.0280, "lon":  -87.9712, "cf_bearing":  60, "roof": True},
+    "Target Field":             {"lat": 44.9817, "lon":  -93.2776, "cf_bearing": 100, "roof": False},
+    "Citi Field":               {"lat": 40.7571, "lon":  -73.8458, "cf_bearing":  25, "roof": False},
+    "Yankee Stadium":           {"lat": 40.8296, "lon":  -73.9262, "cf_bearing":  20, "roof": False},
+    "Citizens Bank Park":       {"lat": 39.9061, "lon":  -75.1665, "cf_bearing":  20, "roof": False},
+    "PNC Park":                 {"lat": 40.4469, "lon":  -80.0057, "cf_bearing": 110, "roof": False},
+    "Petco Park":               {"lat": 32.7076, "lon": -117.1570, "cf_bearing":  10, "roof": False},
+    "T-Mobile Park":            {"lat": 47.5914, "lon": -122.3325, "cf_bearing":  40, "roof": True},
+    "Oracle Park":              {"lat": 37.7786, "lon": -122.3893, "cf_bearing":  80, "roof": False},
+    "Busch Stadium":            {"lat": 38.6226, "lon":  -90.1928, "cf_bearing":  60, "roof": False},
+    "Steinbrenner Field":       {"lat": 27.9803, "lon":  -82.5068, "cf_bearing":  20, "roof": False},
+    "Globe Life Field":         {"lat": 32.7473, "lon":  -97.0845, "cf_bearing":  20, "roof": True},
+    "Rogers Centre":            {"lat": 43.6414, "lon":  -79.3894, "cf_bearing":  10, "roof": True},
+    "Nationals Park":           {"lat": 38.8730, "lon":  -77.0074, "cf_bearing":  25, "roof": False},
 }
+# Former / alternate names PropFinder or MLB feeds may still use -> same entry.
+_ALIASES = {
+    "Minute Maid Park": "Daikin Park",
+    "Guaranteed Rate Field": "Rate Field",
+    "Tropicana Field": "Steinbrenner Field",   # verify which park TB uses this season
+    "Oakland Coliseum": "Sutter Health Park",
+}
+for _old, _new in _ALIASES.items():
+    STADIUM_META.setdefault(_old, dict(STADIUM_META[_new]))
+STADIUM_META["Tropicana Field"]["roof"] = True    # the Trop itself is a dome
 
 
 def resolve_wind(wind_compass_deg: float, wind_speed_mph: float,

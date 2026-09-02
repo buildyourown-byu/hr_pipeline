@@ -5,17 +5,43 @@ from hr_model import Park, Weather
 
 # HR park factors, LHB / RHB. Real values from FanGraphs/Statcast park-factor tables.
 PARK_FACTORS = {
-    "Citizens Bank Park":     (1.10, 1.05),
-    "Citi Field":             (0.95, 0.97),
-    "Coors Field":            (1.28, 1.32),
-    "Fenway Park":            (0.98, 1.08),
-    "Yankee Stadium":         (1.20, 1.02),
-    "Oracle Park":            (0.82, 0.88),
-    "Great American Ball Park": (1.15, 1.18),
-    "Dodger Stadium":         (1.05, 1.05),
-    "Wrigley Field":          (1.00, 1.00),
-    "Minute Maid Park":       (1.05, 1.08),
+    # (LHB, RHB) HR park factors, approximate multi-year. 1.00 = neutral.
+    # Refine from a published park-factor table when you have an evening;
+    # the eval set should include any park you change.
+    "Chase Field":              (1.02, 1.03),
+    "Sutter Health Park":       (1.04, 1.04),
+    "Truist Park":              (1.05, 1.06),
+    "Camden Yards":             (1.06, 1.00),
+    "Fenway Park":              (0.98, 1.08),
+    "Wrigley Field":            (1.05, 1.04),
+    "Rate Field":               (1.12, 1.15),
+    "Great American Ball Park": (1.22, 1.20),
+    "Progressive Field":        (0.94, 0.96),
+    "Coors Field":              (1.28, 1.32),
+    "Comerica Park":            (0.92, 0.88),
+    "Daikin Park":              (1.02, 1.04),
+    "Kauffman Stadium":         (0.85, 0.88),
+    "Angel Stadium":            (1.03, 1.05),
+    "Dodger Stadium":           (1.06, 1.10),
+    "loanDepot park":           (0.88, 0.90),
+    "American Family Field":    (1.08, 1.10),
+    "Target Field":             (0.96, 0.98),
+    "Citi Field":               (0.95, 0.97),
+    "Yankee Stadium":           (1.20, 1.02),
+    "Citizens Bank Park":       (1.10, 1.05),
+    "PNC Park":                 (0.90, 0.88),
+    "Petco Park":               (0.92, 0.94),
+    "T-Mobile Park":            (0.90, 0.92),
+    "Oracle Park":              (0.82, 0.85),
+    "Busch Stadium":            (0.92, 0.94),
+    "Steinbrenner Field":       (1.06, 1.04),
+    "Globe Life Field":         (0.98, 1.00),
+    "Rogers Centre":            (1.04, 1.06),
+    "Nationals Park":           (1.02, 1.03),
 }
+for _old, _new in {"Minute Maid Park": "Daikin Park", "Guaranteed Rate Field": "Rate Field",
+                   "Tropicana Field": "Steinbrenner Field", "Oakland Coliseum": "Sutter Health Park"}.items():
+    PARK_FACTORS.setdefault(_old, PARK_FACTORS[_new])
 
 
 def get_park(name: str) -> Park:
