@@ -66,7 +66,8 @@ def main(paths: list[str]) -> None:
         try:
             from notify import build_message, send
             msg = build_message(datetime.now().strftime("%Y-%m-%d"), stats["projection_rows"],
-                                stats["skips"], _time.time() - t0, success, stats["n_games"])
+                                stats["skips"], _time.time() - t0, success, stats["n_games"],
+                                stats.get("coverage_gaps"))
             if send(msg):
                 print("[notify] Discord ping sent")
         except Exception as e:
@@ -82,6 +83,7 @@ def _main(paths: list[str], stats: dict) -> None:
         return
 
     all_candidates, all_skips = [], []
+    matchups_seen: list[str] = []
     hand_cache: dict[str, str] = {}
     for p in paths:
         parsed = parse_file(p)
@@ -89,6 +91,7 @@ def _main(paths: list[str], stats: dict) -> None:
         if sp not in hand_cache:
             hand_cache[sp] = resolve_pitcher_hand(sp)
         park = park_for_matchup(parsed["matchup"])
+        matchups_seen.append(parsed["matchup"])
         cands, skips = build_candidates(parsed, hand_cache[sp], park)
         all_candidates.extend(cands)
         all_skips.extend(f"[{parsed['matchup']}] {s}" for s in skips)
@@ -97,6 +100,21 @@ def _main(paths: list[str], stats: dict) -> None:
 
     stats["candidates"] = len(all_candidates)
     stats["n_games"] = len(paths)
+
+    # --- coverage check: every park on the slate in all three tables? ---
+    from coverage import check as _cov_check
+    from live_weather import STADIUM_META
+    from park_weather import PARK_FACTORS
+    cov = _cov_check(matchups_seen, TEAM_PARK, STADIUM_META, PARK_FACTORS)
+    os.makedirs("logs", exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d")
+    with open(os.path.join("logs", f"coverage_{stamp}.txt"), "w") as f:
+        f.write("\n".join(cov.lines()) + "\n")
+    stats["coverage_gaps"] = [] if cov.clean else cov.lines()
+    if not cov.clean:
+        print("\nCOVERAGE GAPS (run continued with neutral values):")
+        for l in cov.lines():
+            print("  !", l)
     for s in all_skips:
         key = "no_odds" if "no odds" in s else "no_tier" if "no tier" in s else "other"
         stats["skips"][key] = stats["skips"].get(key, 0) + 1
@@ -106,6 +124,7 @@ def _main(paths: list[str], stats: dict) -> None:
             print("  -", s)
     if not all_candidates:
         print("\nNo qualifying candidates today.")
+        _write_log(stamp, [], all_skips)
         return
 
     result = run_v2(all_candidates, weather_fetcher=get_live_weather)
@@ -161,15 +180,25 @@ def _main(paths: list[str], stats: dict) -> None:
         bets=sum(1 for p in result["projections"] if p["recommendation"] == "BET"),
     )
 
-    logdir = "logs"
-    os.makedirs(logdir, exist_ok=True)
-    stamp = datetime.now().strftime("%Y-%m-%d")
-    with open(os.path.join(logdir, f"propfinder_{stamp}.txt"), "w") as f:
-        for r in result["projections"]:
+    _write_log(stamp, result["projections"], all_skips)
+
+
+def _write_log(stamp: str, projections: list[dict], skips: list[str]) -> None:
+    """One CSV-ish file per day: header, projection rows, then '# skipped' lines.
+    Written on EVERY run (even zero candidates) so absence of the file means
+    the run never happened — a health signal, not an ambiguity."""
+    os.makedirs("logs", exist_ok=True)
+    path = os.path.join("logs", f"propfinder_{stamp}.txt")
+    with open(path, "w") as f:
+        f.write("# hitter,tier,expected_pa,model_prob,fair_prob,odds,edge,rec\n")
+        for r in projections:
             f.write(f"{r['hitter']},{r['dtp_tier']},{r['expected_pa']},"
-                    f"{r['p_home_run_final']},{r['market_odds']},"
-                    f"{r['edge_pct_points']},{r['recommendation']}\n")
-    print(f"\nSaved logs/propfinder_{stamp}.txt")
+                    f"{r['p_home_run_final']},{r.get('market_fair_prob', '')},"
+                    f"{r['market_odds']},{r['edge_pct_points']},{r['recommendation']}\n")
+        f.write(f"# projections={len(projections)} skipped={len(skips)}\n")
+        for s in skips:
+            f.write(f"# skipped: {s}\n")
+    print(f"\nSaved {path}")
 
 
 if __name__ == "__main__":

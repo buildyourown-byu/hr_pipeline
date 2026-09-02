@@ -13,7 +13,8 @@ from typing import Callable, Optional
 
 
 def build_message(date: str, projections: list[dict], skips: dict[str, int],
-                  duration_s: float, success: bool, n_games: int) -> str:
+                  duration_s: float, success: bool, n_games: int,
+                  coverage_gaps: list[str] | None = None) -> str:
     if not success:
         return f"**HR Pipeline {date} — RUN FAILED** after {duration_s:.0f}s. Check logs/cron.log."
     bets = [p for p in projections if p.get("recommendation") == "BET"]
@@ -35,6 +36,8 @@ def build_message(date: str, projections: list[dict], skips: dict[str, int],
         lines.append("• No qualifying candidates on this slate.")
     skip_txt = " · ".join(f"{n} {k.replace('_', ' ')}" for k, n in skips.items()) or "0 skipped"
     lines.append(f"_{skip_txt} · run {duration_s:.0f}s · all nodes ok_")
+    if coverage_gaps:
+        lines.append(f"⚠ {len(coverage_gaps)} coverage gap(s) — see logs/coverage_{date}.txt")
     return "\n".join(lines)
 
 
